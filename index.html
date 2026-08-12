@@ -1,95 +1,51 @@
 <!doctype html>
 <html lang="zh-CN">
 <head>
-<meta charset="utf-8">
+<meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Tom Riddle's Diary">
 <title>Tom Riddle's Diary</title>
 <style>
-*{box-sizing:border-box}
-html,body{margin:0;min-height:100%;background:#17120c}
+*{box-sizing:border-box}html,body{margin:0;min-height:100%;background:#17120c}
 body{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:8px;color:#21180e;font-family:Georgia,"Times New Roman",serif}
-body:before{content:"";position:fixed;inset:0;background:radial-gradient(circle at center,#332719 0,#171109 60%,#080604 100%);z-index:-2}
-.paper{position:relative;width:min(850px,96vw);min-height:min(700px,94vh);padding:clamp(30px,6vw,65px);background:radial-gradient(ellipse at 12% 15%,#fff5 0,transparent 30%),radial-gradient(ellipse at 88% 82%,#6a451c55 0,transparent 35%),repeating-linear-gradient(0deg,#00000008 0 1px,transparent 1px 5px),linear-gradient(105deg,#c6a66c,#e7d29c 20%,#dfc68d 75%,#c09b5c);box-shadow:0 20px 60px #000b,inset 0 0 40px #65431f66;overflow:hidden}
-.paper:before{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 52%,#56361640 100%)}
-.write{position:relative;z-index:1;width:100%;height:360px;border-bottom:1px solid #76542b55}
+body:before{content:"";position:fixed;inset:0;background:radial-gradient(circle at center,#3a2b1c,#171109 62%,#080604);z-index:-2}
+.paper{position:relative;width:min(880px,96vw);min-height:min(760px,94vh);padding:clamp(28px,6vw,62px);background:radial-gradient(ellipse at 12% 12%,rgba(255,255,255,.28),transparent 30%),radial-gradient(ellipse at 88% 82%,rgba(90,55,20,.22),transparent 34%),repeating-linear-gradient(0deg,rgba(50,30,10,.035) 0 1px,transparent 1px 5px),linear-gradient(105deg,#c8a86d,#ead7a6 20%,#dfc890 75%,#bd985a);box-shadow:0 20px 60px rgba(0,0,0,.75),inset 0 0 45px rgba(90,55,20,.28);overflow:hidden}
+.paper:before{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 50%,rgba(75,45,15,.18) 100%)}
+.write{position:relative;z-index:1;width:100%;height:430px}
 #pad{display:block;width:100%;height:100%;touch-action:none;cursor:crosshair}
-#pad.empty:after{content:"ç¨æææ Apple Pencil å¨è¿éåå­â¦â¦"}
-.reply{position:relative;z-index:1;margin-top:22px;padding:20px 4px;border-top:1px solid #76542b;border-bottom:1px solid #76542b;display:none;font:21px/1.7 "Segoe Print","Bradley Hand",cursive;white-space:pre-wrap}
-.reply.show{display:block;animation:inkAppear 2.4s ease both}
-.signature{text-align:right;margin-top:12px;font:italic 17px Georgia,serif;opacity:.78}
-.hint{position:absolute;left:0;right:0;bottom:12px;text-align:center;font-size:12px;letter-spacing:1px;opacity:.45;pointer-events:none}
-.fade{transition:opacity 1.8s ease,filter 1.8s ease}
-@keyframes inkAppear{from{opacity:0;filter:blur(10px);transform:translateY(7px)}to{opacity:1;filter:blur(0);transform:none}}
-@media(max-width:600px){.paper{width:96vw;min-height:96vh;padding:35px 22px}.write{height:330px}}
+.hint{position:absolute;left:0;right:0;bottom:10px;text-align:center;font-size:12px;letter-spacing:1px;opacity:.42;pointer-events:none}
+.reply{position:relative;z-index:2;margin-top:22px;padding:20px 5px;border-top:1px solid rgba(100,70,35,.65);border-bottom:1px solid rgba(100,70,35,.65);display:none;font:21px/1.75 "Segoe Print","Bradley Hand","Comic Sans MS",cursive;color:#24170e}
+.reply.show{display:block;animation:inkAppear 2.3s ease both}.signature{text-align:right;margin-top:12px;font:italic 17px Georgia,"Times New Roman",serif;opacity:.78}
+@keyframes inkAppear{from{opacity:0;filter:blur(9px);transform:translateY(7px)}to{opacity:1;filter:blur(0);transform:none}}
+.fadeInk{transition:opacity 1.8s ease,filter 1.8s ease}
+@media(max-width:600px){.paper{width:96vw;min-height:96vh;padding:32px 22px}.write{height:390px}}
 </style>
 </head>
 <body>
 <main class="paper">
-  <div class="write" id="write">
-    <canvas id="pad"></canvas>
-    <div class="hint" id="hint">ç¨æææ Apple Pencil åä¸ä½ çè¯</div>
-  </div>
-  <div id="reply" class="reply"></div>
+<section class="write"><canvas id="pad"></canvas><div class="hint" id="hint">\u7528\u624b\u6307\u6216 Apple Pencil \u5199\u4e0b\u4f60\u7684\u8bdd</div></section>
+<section id="reply" class="reply"></section>
 </main>
 <script>
-const canvas=document.getElementById("pad"),ctx=canvas.getContext("2d");
-const hint=document.getElementById("hint"),reply=document.getElementById("reply");
-let drawing=false,hasInk=false,lastX=0,lastY=0,busy=false,timer=null;
-
-function resize(){
- const r=canvas.getBoundingClientRect(),d=window.devicePixelRatio||1;
- canvas.width=Math.round(r.width*d);canvas.height=Math.round(r.height*d);
- ctx.setTransform(d,0,0,d,0,0);
- ctx.lineCap="round";ctx.lineJoin="round";ctx.strokeStyle="#2a180f";ctx.lineWidth=2.2;
-}
-resize();window.addEventListener("resize",resize);
-
-function point(e){
- const r=canvas.getBoundingClientRect();
- return [e.clientX-r.left,e.clientY-r.top];
-}
-canvas.addEventListener("pointerdown",e=>{
- if(busy)return;
- drawing=true;canvas.setPointerCapture(e.pointerId);
- [lastX,lastY]=point(e);ctx.beginPath();ctx.moveTo(lastX,lastY);
- hint.style.opacity="0";
-});
-canvas.addEventListener("pointermove",e=>{
- if(!drawing||busy)return;
- const [x,y]=point(e);
- ctx.beginPath();ctx.moveTo(lastX,lastY);ctx.lineTo(x,y);
- const pressure=e.pressure&&e.pressure>0?e.pressure:0.5;
- ctx.lineWidth=1.2+pressure*2.2;ctx.stroke();lastX=x;lastY=y;hasInk=true;
- clearTimeout(timer);
-});
-canvas.addEventListener("pointerup",()=>{
- if(!drawing)return; drawing=false;
- if(hasInk){clearTimeout(timer);timer=setTimeout(respond,1300);}
-});
-canvas.addEventListener("pointercancel",()=>drawing=false);
-
+"use strict";
+const canvas=document.getElementById("pad"),ctx=canvas.getContext("2d"),hint=document.getElementById("hint"),reply=document.getElementById("reply");
+let drawing=false,hasInk=false,busy=false,lastX=0,lastY=0,replyTimer=null;
+function resizeCanvas(){const r=canvas.getBoundingClientRect(),d=Math.max(1,window.devicePixelRatio||1);canvas.width=Math.round(r.width*d);canvas.height=Math.round(r.height*d);ctx.setTransform(d,0,0,d,0,0);ctx.lineCap="round";ctx.lineJoin="round";ctx.strokeStyle="#25150d";ctx.lineWidth=2.2}
+resizeCanvas();window.addEventListener("resize",resizeCanvas);
+function point(e){const r=canvas.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]}
+canvas.addEventListener("pointerdown",e=>{if(busy)return;e.preventDefault();drawing=true;canvas.setPointerCapture(e.pointerId);[lastX,lastY]=point(e);hint.style.opacity="0";ctx.beginPath();ctx.moveTo(lastX,lastY)});
+canvas.addEventListener("pointermove",e=>{if(!drawing||busy)return;e.preventDefault();const[x,y]=point(e),p=e.pressure>0?e.pressure:.5;ctx.lineWidth=1.1+p*2.1;ctx.beginPath();ctx.moveTo(lastX,lastY);ctx.lineTo(x,y);ctx.stroke();lastX=x;lastY=y;hasInk=true;clearTimeout(replyTimer)});
+function finish(){if(!drawing)return;drawing=false;if(hasInk&&!busy){clearTimeout(replyTimer);replyTimer=setTimeout(respond,1300)}}
+canvas.addEventListener("pointerup",finish);canvas.addEventListener("pointercancel",finish);
 const replies=[
-"æè¯»å°äºä½ çè¯ãéæ ¼æ²è¨çç§å¯ï¼ä»æ¥ä¸ä¼è½»ææ¾ç°ã",
-"ä½ çå­è¿¹å·²ç»æ¶å¤±ï¼ä½æå·²ç»çè§äºãå¯å®¤çæäºï¼æ¯ä½ æ³è±¡çæ´å å¤èã",
-"å¦æä½ ççæ³ç¥éç­æ¡ï¼å°±ç»§ç»­åä¸å»ãåå ¡çå¢å£è®°å¾è®¸å¤è¢«éå¿çäºæã",
-"ææ¾ç»ä¹å¨è¿åº§åå ¡éå¯»æ¾ç­æ¡ãæäºç§å¯ï¼æå¥½åªåè¯æ¥è®°æ¬ã",
-"å«å®³æè¿çæ²é»ãå¢¨æ°´æ¶å¤±ä¹åï¼çæ­£çåç­æä¼åºç°ã"
-];
-
-function respond(){
- if(busy||!hasInk)return;busy=true;
- canvas.style.transition="opacity 1.8s ease,filter 1.8s ease";
- canvas.style.opacity="0";canvas.style.filter="blur(9px)";
- setTimeout(()=>{
-   ctx.clearRect(0,0,canvas.clientWidth,canvas.clientHeight);
-   canvas.style.opacity="1";canvas.style.filter="blur(0)";
-   reply.innerHTML=replies[Math.floor(Math.random()*replies.length)]+"<div class='signature'>ââ æ±¤å§Â·éå¾·å°</div>";
-   reply.classList.remove("show");void reply.offsetWidth;reply.classList.add("show");
-   hint.style.opacity=".45";hasInk=false;busy=false;
- },1850);
-}
+"\u6211\u8bfb\u5230\u4e86\u4f60\u7684\u8bdd\u3002\u970d\u683c\u6c83\u8328\u7684\u79d8\u5bc6\uff0c\u4ece\u6765\u4e0d\u4f1a\u8f7b\u6613\u663e\u73b0\u3002",
+"\u4f60\u7684\u5b57\u8ff9\u6b63\u5728\u6d88\u5931\u2026\u2026\u4f46\u6211\u5df2\u7ecf\u770b\u89c1\u4e86\u3002\u5bc6\u5ba4\u7684\u6545\u4e8b\uff0c\u6bd4\u4f60\u60f3\u8c61\u7684\u66f4\u52a0\u53e4\u8001\u3002",
+"\u5982\u679c\u4f60\u771f\u7684\u60f3\u77e5\u9053\u7b54\u6848\uff0c\u5c31\u7ee7\u7eed\u5199\u4e0b\u53bb\u3002\u57ce\u5821\u7684\u5899\u58c1\u8bb0\u5f97\u8bb8\u591a\u88ab\u9057\u5fd8\u7684\u4e8b\u60c5\u3002",
+"\u6211\u66fe\u7ecf\u4e5f\u5728\u8fd9\u5ea7\u57ce\u5821\u91cc\u5bfb\u627e\u7b54\u6848\u3002\u6709\u4e9b\u79d8\u5bc6\uff0c\u6700\u597d\u53ea\u544a\u8bc9\u65e5\u8bb0\u672c\u3002",
+"\u522b\u5bb3\u6015\u8fd9\u7247\u6c89\u9ed8\u3002\u58a8\u6c34\u6d88\u5931\u4e4b\u540e\uff0c\u771f\u6b63\u7684\u56de\u7b54\u624d\u4f1a\u51fa\u73b0\u3002",
+"\u4f60\u5199\u4e0b\u7684\u95ee\u9898\u5df2\u7ecf\u88ab\u6211\u8bfb\u5230\u4e86\u3002\u4e5f\u8bb8\u4e0b\u4e00\u9875\uff0c\u4f1a\u544a\u8bc9\u4f60\u66f4\u591a\u3002"];
+function respond(){if(busy||!hasInk)return;busy=true;canvas.classList.add("fadeInk");canvas.style.opacity="0";canvas.style.filter="blur(8px)";setTimeout(()=>{const r=canvas.getBoundingClientRect();ctx.clearRect(0,0,r.width,r.height);canvas.style.opacity="1";canvas.style.filter="blur(0)";reply.innerHTML=replies[Math.floor(Math.random()*replies.length)]+"<div class='signature'>\u2014\u2014 \u6c64\u59c6\u00b7\u91cc\u5fb7\u5c14</div>";reply.classList.remove("show");void reply.offsetWidth;reply.classList.add("show");hasInk=false;busy=false;hint.style.opacity=".42"},1850)}
 </script>
 </body>
 </html>
