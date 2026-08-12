@@ -1,3 +1,5 @@
+
+
 <!doctype html>
 <html lang="zh-CN">
 <head>
@@ -15,7 +17,7 @@ body:before{content:"";position:fixed;inset:0;background:radial-gradient(circle 
 .write{position:relative;z-index:1;width:100%;height:430px}
 #pad{display:block;width:100%;height:100%;touch-action:none;cursor:crosshair}
 .hint{position:absolute;left:0;right:0;bottom:10px;text-align:center;font-size:12px;letter-spacing:1px;opacity:.42;pointer-events:none}
-.reply{position:relative;z-index:2;margin-top:22px;padding:20px 5px;border-top:1px solid rgba(100,70,35,.65);border-bottom:1px solid rgba(100,70,35,.65);display:none;font:21px/1.75 "Segoe Print","Bradley Hand","Comic Sans MS",cursive;color:#24170e}
+.reply{position:relative;z-index:2;margin-top:22px;padding:20px 5px;border-top:1px solid rgba(100,70,35,.65);border-bottom:1px solid rgba(100,70,35,.65);display:none;font:italic 23px/1.9 "Snell Roundhand","Zapfino","URW Chancery L","Apple Chancery","Segoe Script","Brush Script MT",cursive;color:#24170e}
 .reply.show{display:block;animation:inkAppear 2.3s ease both}.signature{text-align:right;margin-top:12px;font:italic 17px Georgia,"Times New Roman",serif;opacity:.78}
 @keyframes inkAppear{from{opacity:0;filter:blur(9px);transform:translateY(7px)}to{opacity:1;filter:blur(0);transform:none}}
 .fadeInk{transition:opacity 1.8s ease,filter 1.8s ease}
@@ -45,7 +47,27 @@ const replies=[
 "\u6211\u66fe\u7ecf\u4e5f\u5728\u8fd9\u5ea7\u57ce\u5821\u91cc\u5bfb\u627e\u7b54\u6848\u3002\u6709\u4e9b\u79d8\u5bc6\uff0c\u6700\u597d\u53ea\u544a\u8bc9\u65e5\u8bb0\u672c\u3002",
 "\u522b\u5bb3\u6015\u8fd9\u7247\u6c89\u9ed8\u3002\u58a8\u6c34\u6d88\u5931\u4e4b\u540e\uff0c\u771f\u6b63\u7684\u56de\u7b54\u624d\u4f1a\u51fa\u73b0\u3002",
 "\u4f60\u5199\u4e0b\u7684\u95ee\u9898\u5df2\u7ecf\u88ab\u6211\u8bfb\u5230\u4e86\u3002\u4e5f\u8bb8\u4e0b\u4e00\u9875\uff0c\u4f1a\u544a\u8bc9\u4f60\u66f4\u591a\u3002"];
-function respond(){if(busy||!hasInk)return;busy=true;canvas.classList.add("fadeInk");canvas.style.opacity="0";canvas.style.filter="blur(8px)";setTimeout(()=>{const r=canvas.getBoundingClientRect();ctx.clearRect(0,0,r.width,r.height);canvas.style.opacity="1";canvas.style.filter="blur(0)";reply.innerHTML=replies[Math.floor(Math.random()*replies.length)]+"<div class='signature'>\u2014\u2014 \u6c64\u59c6\u00b7\u91cc\u5fb7\u5c14</div>";reply.classList.remove("show");void reply.offsetWidth;reply.classList.add("show");hasInk=false;busy=false;hint.style.opacity=".42"},1850)}
+function respond(){
+  if(busy||!hasInk)return;
+  busy=true;
+  canvas.classList.add("fadeInk");
+  canvas.style.opacity="0";
+  canvas.style.filter="blur(8px)";
+  setTimeout(()=>{
+    const r=canvas.getBoundingClientRect();
+    ctx.clearRect(0,0,r.width,r.height);
+    canvas.style.opacity="1";
+    canvas.style.filter="blur(0)";
+    const answer=chooseReply();
+    reply.innerHTML=answer+"<div class='signature'>\u2014\u2014 \u6c64\u59c6\u00b7\u91cc\u5fb7\u5c14</div>";
+    reply.classList.remove("show");
+    void reply.offsetWidth;
+    reply.classList.add("show");
+    hasInk=false;
+    busy=false;
+    hint.style.opacity=".42";
+  },1850)
+}
 </script>
 </body>
 </html>
