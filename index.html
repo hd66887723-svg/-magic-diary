@@ -2,75 +2,92 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Tom Riddle's Diary">
 <title>Tom Riddle's Diary</title>
 <style>
 *{box-sizing:border-box}
 html,body{margin:0;min-height:100%;background:#17120c}
-body{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:10px;color:#21180e;font-family:Georgia,"Times New Roman",serif}
+body{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:8px;color:#21180e;font-family:Georgia,"Times New Roman",serif}
 body:before{content:"";position:fixed;inset:0;background:radial-gradient(circle at center,#332719 0,#171109 60%,#080604 100%);z-index:-2}
-.paper{
- position:relative;width:min(850px,94vw);min-height:min(700px,92vh);
- padding:clamp(35px,7vw,70px);
- background:
- radial-gradient(ellipse at 12% 15%,#fff5 0,transparent 30%),
- radial-gradient(ellipse at 88% 82%,#6a451c55 0,transparent 35%),
- repeating-linear-gradient(0deg,#00000008 0 1px,transparent 1px 5px),
- linear-gradient(105deg,#c6a66c,#e7d29c 20%,#dfc68d 75%,#c09b5c);
- box-shadow:0 20px 60px #000b,inset 0 0 40px #65431f66;
- overflow:hidden;
-}
+.paper{position:relative;width:min(850px,96vw);min-height:min(700px,94vh);padding:clamp(30px,6vw,65px);background:radial-gradient(ellipse at 12% 15%,#fff5 0,transparent 30%),radial-gradient(ellipse at 88% 82%,#6a451c55 0,transparent 35%),repeating-linear-gradient(0deg,#00000008 0 1px,transparent 1px 5px),linear-gradient(105deg,#c6a66c,#e7d29c 20%,#dfc68d 75%,#c09b5c);box-shadow:0 20px 60px #000b,inset 0 0 40px #65431f66;overflow:hidden}
 .paper:before{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 52%,#56361640 100%)}
-textarea{
- position:relative;z-index:1;width:100%;height:330px;resize:none;border:0;outline:0;
- background:transparent;color:#20140d;caret-color:#29160c;
- font:23px/1.75 "Segoe Print","Bradley Hand","Comic Sans MS",cursive;
-}
-textarea::placeholder{color:#392718;opacity:.48}
-.reply{
- position:relative;z-index:1;margin-top:22px;padding:20px 4px;
- border-top:1px solid #76542b;border-bottom:1px solid #76542b;
- display:none;font:21px/1.7 "Segoe Print","Bradley Hand",cursive;white-space:pre-wrap;
-}
+.write{position:relative;z-index:1;width:100%;height:360px;border-bottom:1px solid #76542b55}
+#pad{display:block;width:100%;height:100%;touch-action:none;cursor:crosshair}
+#pad.empty:after{content:"ç¨æææ Apple Pencil å¨è¿éåå­â¦â¦"}
+.reply{position:relative;z-index:1;margin-top:22px;padding:20px 4px;border-top:1px solid #76542b;border-bottom:1px solid #76542b;display:none;font:21px/1.7 "Segoe Print","Bradley Hand",cursive;white-space:pre-wrap}
 .reply.show{display:block;animation:inkAppear 2.4s ease both}
 .signature{text-align:right;margin-top:12px;font:italic 17px Georgia,serif;opacity:.78}
-.fade{transition:opacity 1.8s ease,filter 1.8s ease,transform 1.8s ease}
+.hint{position:absolute;left:0;right:0;bottom:12px;text-align:center;font-size:12px;letter-spacing:1px;opacity:.45;pointer-events:none}
+.fade{transition:opacity 1.8s ease,filter 1.8s ease}
 @keyframes inkAppear{from{opacity:0;filter:blur(10px);transform:translateY(7px)}to{opacity:1;filter:blur(0);transform:none}}
-@media(max-width:600px){body{padding:5px}.paper{width:96vw;min-height:96vh;padding:42px 25px}textarea{height:310px;font-size:19px}}
+@media(max-width:600px){.paper{width:96vw;min-height:96vh;padding:35px 22px}.write{height:330px}}
 </style>
 </head>
 <body>
 <main class="paper">
-<textarea id="note" maxlength="800" placeholder="â¦â¦"></textarea>
-<div id="reply" class="reply"></div>
+  <div class="write" id="write">
+    <canvas id="pad"></canvas>
+    <div class="hint" id="hint">ç¨æææ Apple Pencil åä¸ä½ çè¯</div>
+  </div>
+  <div id="reply" class="reply"></div>
 </main>
 <script>
+const canvas=document.getElementById("pad"),ctx=canvas.getContext("2d");
+const hint=document.getElementById("hint"),reply=document.getElementById("reply");
+let drawing=false,hasInk=false,lastX=0,lastY=0,busy=false,timer=null;
+
+function resize(){
+ const r=canvas.getBoundingClientRect(),d=window.devicePixelRatio||1;
+ canvas.width=Math.round(r.width*d);canvas.height=Math.round(r.height*d);
+ ctx.setTransform(d,0,0,d,0,0);
+ ctx.lineCap="round";ctx.lineJoin="round";ctx.strokeStyle="#2a180f";ctx.lineWidth=2.2;
+}
+resize();window.addEventListener("resize",resize);
+
+function point(e){
+ const r=canvas.getBoundingClientRect();
+ return [e.clientX-r.left,e.clientY-r.top];
+}
+canvas.addEventListener("pointerdown",e=>{
+ if(busy)return;
+ drawing=true;canvas.setPointerCapture(e.pointerId);
+ [lastX,lastY]=point(e);ctx.beginPath();ctx.moveTo(lastX,lastY);
+ hint.style.opacity="0";
+});
+canvas.addEventListener("pointermove",e=>{
+ if(!drawing||busy)return;
+ const [x,y]=point(e);
+ ctx.beginPath();ctx.moveTo(lastX,lastY);ctx.lineTo(x,y);
+ const pressure=e.pressure&&e.pressure>0?e.pressure:0.5;
+ ctx.lineWidth=1.2+pressure*2.2;ctx.stroke();lastX=x;lastY=y;hasInk=true;
+ clearTimeout(timer);
+});
+canvas.addEventListener("pointerup",()=>{
+ if(!drawing)return; drawing=false;
+ if(hasInk){clearTimeout(timer);timer=setTimeout(respond,1300);}
+});
+canvas.addEventListener("pointercancel",()=>drawing=false);
+
 const replies=[
-"æè¯»å°äºä½ çè¯ãéæ ¼æ²è¨çç§å¯ï¼ä»æ¥ä¸ä¼è½»ææ¾ç°ã<div class='signature'>ââ æ±¤å§Â·éå¾·å°</div>",
-"ææ¾ç»ä¹å¨è¿åº§åå ¡éå¯»æ¾ç­æ¡ãè®°ä½ï¼æäºç§å¯ï¼æå¥½åªåè¯æ¥è®°æ¬ã<div class='signature'>ââ æ±¤å§Â·éå¾·å°</div>",
-"ä½ åä¸çå­æ­£å¨æ¶å¤±ï¼ä½æå·²ç»è¯»å°äºãå¯å®¤çæäºï¼æ¯ä½ æ³è±¡çæ´å å¤èã<div class='signature'>ââ æ±¤å§Â·éå¾·å°</div>",
-"å¦æä½ ççæ³ç¥éçç¸ï¼å°±ç»§ç»­åä¸å»ãåå ¡çå¢å£è®°å¾è®¸å¤è¢«éå¿çäºæã<div class='signature'>ââ æ±¤å§Â·éå¾·å°</div>",
-"å«å®³æè¿çæ²é»ãå¢¨æ°´æ¶å¤±ä¹åï¼çæ­£çåç­æä¼åºç°ã<div class='signature'>ââ æ±¤å§Â·éå¾·å°</div>"
+"æè¯»å°äºä½ çè¯ãéæ ¼æ²è¨çç§å¯ï¼ä»æ¥ä¸ä¼è½»ææ¾ç°ã",
+"ä½ çå­è¿¹å·²ç»æ¶å¤±ï¼ä½æå·²ç»çè§äºãå¯å®¤çæäºï¼æ¯ä½ æ³è±¡çæ´å å¤èã",
+"å¦æä½ ççæ³ç¥éç­æ¡ï¼å°±ç»§ç»­åä¸å»ãåå ¡çå¢å£è®°å¾è®¸å¤è¢«éå¿çäºæã",
+"ææ¾ç»ä¹å¨è¿åº§åå ¡éå¯»æ¾ç­æ¡ãæäºç§å¯ï¼æå¥½åªåè¯æ¥è®°æ¬ã",
+"å«å®³æè¿çæ²é»ãå¢¨æ°´æ¶å¤±ä¹åï¼çæ­£çåç­æä¼åºç°ã"
 ];
-const note=document.getElementById("note"),reply=document.getElementById("reply");
-let busy=false;
-note.addEventListener("keydown",e=>{
- if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();respond();}
-});
-note.addEventListener("blur",()=>{
- if(note.value.trim()&&!busy)setTimeout(respond,900);
-});
+
 function respond(){
- if(busy||!note.value.trim())return;
- busy=true;
- note.classList.add("fade");note.style.opacity="0";note.style.filter="blur(9px)";note.style.transform="translateY(-5px)";
+ if(busy||!hasInk)return;busy=true;
+ canvas.style.transition="opacity 1.8s ease,filter 1.8s ease";
+ canvas.style.opacity="0";canvas.style.filter="blur(9px)";
  setTimeout(()=>{
-   note.value="";note.style.opacity="1";note.style.filter="blur(0)";note.style.transform="translateY(0)";
-   reply.innerHTML=replies[Math.floor(Math.random()*replies.length)];
+   ctx.clearRect(0,0,canvas.clientWidth,canvas.clientHeight);
+   canvas.style.opacity="1";canvas.style.filter="blur(0)";
+   reply.innerHTML=replies[Math.floor(Math.random()*replies.length)]+"<div class='signature'>ââ æ±¤å§Â·éå¾·å°</div>";
    reply.classList.remove("show");void reply.offsetWidth;reply.classList.add("show");
-   busy=false;
+   hint.style.opacity=".45";hasInk=false;busy=false;
  },1850);
 }
 </script>
